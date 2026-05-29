@@ -123,13 +123,21 @@
   .q-hint{font-size:13.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;}
   .sub-head{font-family:'Fraunces',serif;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:34px 0 18px;padding-bottom:8px;border-bottom:1px solid var(--line-soft);}
 
-  input[type=text],input[type=date],textarea{
+  input[type=text],input[type=date],input[type=email],textarea{
     width:100%;font-family:inherit;font-size:15px;color:var(--ink);
     border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fcfdfc;
     transition:border .15s,box-shadow .15s;resize:vertical;
   }
   textarea{min-height:78px;line-height:1.5;}
   input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  select.sel{
+    width:100%;font-family:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:11px 13px;background:#fcfdfc;cursor:pointer;
+  }
+  select.sel:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .status{margin-top:18px;padding:13px 16px;border-radius:10px;font-size:14.5px;font-weight:500;}
+  .status.ok{background:var(--accent-soft);color:var(--accent-deep);border:1px solid #c5e6d6;}
+  .status.err{background:#fdecec;color:#9b2c2c;border:1px solid #f5c6c6;}
 
   .opts{display:flex;flex-direction:column;gap:8px;}
   .opt-wrap{display:flex;flex-direction:column;gap:6px;}
@@ -229,8 +237,11 @@
         <button class="btn" onclick="exportSummary()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>Export notes
         </button>
-        <button class="btn primary" onclick="window.print()">
+        <button class="btn" onclick="window.print()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>Save as PDF
+        </button>
+        <button class="btn primary" onclick="submitToTTA(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Submit to TTA
         </button>
       </div>
     </div>
@@ -239,6 +250,7 @@
       <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 8h.01M11 12h1v4h1"/></svg>Read before you start: this is a consultation, not a survey</h3>
       <p>Your job is to advise the client and agree these standards together, not just record what they do today. We are setting the initial standards for how their people, devices, access and security are managed. Where you see a talking point, use it to recommend our approach, guide the client to a decision, and write down what you agree rather than only what currently happens.</p>
     </div>
+    <div id="statusMsg" class="status" style="display:none"></div>
 
     <div id="form"></div>
 
@@ -264,19 +276,36 @@
 </div>
 
 <script>
+/* ============================================================
+   TTA AUTOMATION CONFIG  ->  set these two before going live
+   ============================================================ */
+// 1. The n8n webhook URL the form POSTs to. Replace the path with your real webhook.
+const WEBHOOK_URL = "https://onthink.app.n8n.cloud/webhook/REPLACE-WITH-YOUR-WEBHOOK-ID";
+
+// 2. IT Glue organisation names. Paste the exact names here to turn the Client
+//    field into a dropdown (prevents typos breaking the IT Glue lookup).
+//    Leave the array empty to fall back to a free-text field.
+const ORGS = [
+  // "Example Pty Ltd",
+  // "Another Client Pty Ltd",
+];
+/* ============================================================ */
+
 /* ---------------- Form definition ---------------- */
 const SECTIONS = [
   {
     title:"Session details", nav:"Session details",
     guide:"Fill this in first so the record is easy to file and follow up.",
     questions:[
+      {id:"s_client",type:"select",label:"Client (IT Glue organisation)",options:ORGS,hint:"Type the exact IT Glue organisation name. This is used to match the record to the right client."},
       {type:"grid",items:[
-        {id:"s_client",type:"text",label:"Client / business name"},
         {id:"s_date",type:"date",label:"Date of session"},
-        {id:"s_am",type:"text",label:"Account manager"},
-        {id:"s_contact",type:"text",label:"Who we spoke with (name & role)"},
-        {id:"s_sites",type:"text",label:"Sites / locations"},
         {id:"s_staff",type:"text",label:"Approx. number of staff"},
+        {id:"s_am",type:"text",label:"Account manager"},
+        {id:"s_am_email",type:"email",label:"Account manager email"},
+        {id:"s_contact",type:"text",label:"Who we spoke with (name & role)"},
+        {id:"s_contact_email",type:"email",label:"Their email"},
+        {id:"s_sites",type:"text",label:"Sites / locations"},
       ]},
       {id:"s_about",type:"textarea",label:"In a sentence or two, what does the business do and who does what?"},
     ]
@@ -457,10 +486,23 @@ function renderQ(q){
   box.appendChild(el(`<label class="q-label">${num}${q.label}</label>`));
   if(q.hint) box.appendChild(el(`<div class="q-hint">${q.hint}</div>`));
 
-  if(q.type==='text'||q.type==='date'){
-    const i=el(`<input type="${q.type==='date'?'date':'text'}" id="${q.id}">`);
+  if(q.type==='text'||q.type==='date'||q.type==='email'){
+    const t=q.type==='date'?'date':(q.type==='email'?'email':'text');
+    const i=el(`<input type="${t}" id="${q.id}">`);
     i.addEventListener('input',updateProgress);
     box.appendChild(i);
+  }
+  else if(q.type==='select'){
+    if(q.options && q.options.length){
+      const sel=el(`<select id="${q.id}" class="sel"><option value="">Select…</option></select>`);
+      q.options.forEach(o=>sel.appendChild(el(`<option>${o}</option>`)));
+      sel.addEventListener('change',updateProgress);
+      box.appendChild(sel);
+    } else {
+      const i=el(`<input type="text" id="${q.id}">`);
+      i.addEventListener('input',updateProgress);
+      box.appendChild(i);
+    }
   }
   else if(q.type==='textarea'){
     const t=el(`<textarea id="${q.id}"></textarea>`);
@@ -513,7 +555,7 @@ function renderQ(q){
 function normOpts(opts){return opts.map(o=> typeof o==='string'?{label:o}:o);}
 
 /* ---------------- Progress + active nav ---------------- */
-function allInputs(){return form.querySelectorAll('input[type=text],input[type=date],textarea');}
+function allInputs(){return form.querySelectorAll('input[type=text],input[type=date],input[type=email],textarea,select');}
 function updateProgress(){
   const totalQ = SECTIONS.reduce((a,s)=>a+countQ(s.questions),0);
   let done=0;
@@ -621,6 +663,37 @@ function clearAll(){
   form.querySelectorAll('.opt').forEach(o=>o.classList.remove('checked'));
   form.querySelectorAll('.opt-detail,.opt-choices').forEach(d=>{d.style.display='none';});
   updateProgress();
+}
+
+/* ---------------- Submit to TTA (n8n) ---------------- */
+// Structured object keyed by question id, reusing valueOf(). Empty answers become "".
+function collectData(){
+  const data={};
+  SECTIONS.forEach(sec=>flatQ(sec.questions).forEach(q=>{
+    const v=valueOf(q);
+    data[q.id]= (v==='—')?'':v;
+  }));
+  data.submittedAt=new Date().toISOString();
+  return data;
+}
+function showStatus(msg,ok){
+  const s=document.getElementById('statusMsg');
+  s.textContent=msg;
+  s.className='status '+(ok?'ok':'err');
+  s.style.display='block';
+}
+async function submitToTTA(btn){
+  const data=collectData();
+  if(!data.s_client){ showStatus('Please choose or enter the client (IT Glue organisation) before submitting.',false); document.getElementById('sec0').scrollIntoView({behavior:'smooth'}); return; }
+  if(WEBHOOK_URL.includes('REPLACE-WITH')){ showStatus('The n8n webhook URL has not been set in this file yet, so submission is disabled. Use Export notes as a backup.',false); return; }
+  const label=btn.innerHTML; btn.disabled=true; btn.innerHTML='Submitting…';
+  try{
+    const res=await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(!res.ok) throw new Error('the server returned status '+res.status);
+    showStatus('Submitted to TTA successfully. You can still Save as PDF for the file.',true);
+  }catch(e){
+    showStatus('Could not submit ('+e.message+'). Check the webhook URL and that the n8n webhook allows this origin (CORS), then try again, or use Export notes as a backup.',false);
+  }finally{ btn.disabled=false; btn.innerHTML=label; }
 }
 document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
 
