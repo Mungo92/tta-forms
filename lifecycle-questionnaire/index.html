@@ -111,6 +111,11 @@
   .talk-tag svg{width:15px;height:15px;}
   .talk-body{font-size:14.5px;color:var(--ink-soft);line-height:1.55;}
 
+  .intro-note{background:var(--accent-soft);border:1px solid #c5e6d6;border-radius:12px;padding:18px 20px;margin-top:20px;}
+  .intro-note h3{font-family:'Fraunces',serif;font-size:16.5px;margin:0 0 7px;color:var(--accent-deep);display:flex;align-items:center;gap:9px;}
+  .intro-note h3 svg{width:18px;height:18px;flex:none;}
+  .intro-note p{margin:0;font-size:15px;color:var(--ink-soft);line-height:1.55;}
+
   .q{margin-bottom:26px;}
   .q:last-child{margin-bottom:4px;}
   .q-label{font-weight:600;font-size:16px;display:block;margin-bottom:3px;}
@@ -229,7 +234,11 @@
         </button>
       </div>
     </div>
-    <p class="lede">A guided conversation for the account manager to run with the client. It captures how the business handles people joining and leaving, and how devices are set up, reused and retired. Plain language throughout, no technical knowledge needed. Work through each section, then save a copy as PDF for the file.</p>
+    <p class="lede">A guided consultation for the account manager to run with the client, in plain language. Work through each section, then save a copy as PDF for the file.</p>
+    <div class="intro-note">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 8h.01M11 12h1v4h1"/></svg>Read before you start: this is a consultation, not a survey</h3>
+      <p>Your job is to advise the client and agree these standards together, not just record what they do today. We are setting the initial standards for how their people, devices, access and security are managed. Where you see a talking point, use it to recommend our approach, guide the client to a decision, and write down what you agree rather than only what currently happens.</p>
+    </div>
 
     <div id="form"></div>
 
@@ -323,7 +332,6 @@ const SECTIONS = [
       {id:"sec_pwstore",type:"radio",label:"What is the standard for password storage?",note:true,
         options:["Keeper (our standard)","Another password manager","No tool in place yet"]},
       {id:"sec_pwclear",type:"textarea",label:"What should happen if we detect passwords stored in clear text?",hint:"e.g. move them into Keeper, remove the clear-text copy, and let the client know. Agree the action."},
-      {id:"on_policy",type:"textarea",label:"Are there any forms or policies a person must sign before getting access?",hint:"e.g. acceptable use policy, confidentiality agreement."},
       {id:"acc_other",type:"textarea",label:"Anything else about access we should know?"},
     ]
   },
@@ -331,7 +339,7 @@ const SECTIONS = [
     title:"When someone joins", nav:"People joining",
     guide:"Now walk through what actually happens when a new person starts.",
     questions:[
-      {id:"on_notify",type:"text",label:"Who lets us know a new person is starting?",hint:"e.g. the office manager, HR, or the new person's manager"},
+      {id:"on_notify",type:"text",label:"Who will complete the onboarding form for new starters?",hint:"Their name and role."},
       {id:"on_notice",type:"radio",label:"How much notice do you usually give before someone's first day?",
         options:["A week or more","A few days","The day before or same day","It varies"]},
       {id:"on_setup",type:"text",label:"Who sets up their desk and hands them their gear on day one?"},
@@ -350,7 +358,7 @@ const SECTIONS = [
         options:["A week or more","A few days","On the day","It varies, sometimes none"]},
       {id:"off_diff",type:"textarea",label:"Is the process different for a planned departure versus someone leaving suddenly or being let go?",hint:"Ask them to describe both situations."},
       {id:"off_equip",type:"text",label:"Who arranges the return of equipment?",hint:"e.g. laptop, phone, monitors, access cards, keys."},
-      {id:"off_other_acc",type:"textarea",label:"Are there any accounts or systems outside the usual ones that need attention?",hint:"e.g. social media logins, banking, supplier portals, special software."},
+      {id:"off_other_acc",type:"textarea",label:"Are there any accounts or systems outside the usual ones that need attention?"},
       {id:"off_retain",type:"textarea",label:"Are there any rules about keeping a leaver's data for a certain time?",hint:"For HR, legal or compliance reasons."},
       {id:"off_other",type:"textarea",label:"Anything else about people leaving we should know?"},
     ]
@@ -363,6 +371,7 @@ const SECTIONS = [
       {id:"re_do",type:"radio",label:"Do you reuse devices by passing them to a different person?",note:true,
         options:["Yes, often","Sometimes","Rarely","Never"]},
       {id:"re_who",type:"text",label:"Who decides whether a device is reused or replaced?"},
+      {type:"talk",text:"TTA should advise the standard here, not just record what the client does today. Talk through when a device is worth reusing rather than replacing. A good rule is that a reused device should still meet our age and specification standards and be in good condition. Recommend a clear checkpoint so reused devices don't become a support burden."},
       {id:"re_check",type:"checkbox",label:"Before reusing a device, is anything checked?",note:true,
         options:["Age of the device","Condition and wear","Whether it's powerful enough for the next person","Nothing in particular"]},
       {id:"re_other",type:"textarea",label:"Anything else about reusing devices we should know?"},
@@ -383,7 +392,8 @@ const SECTIONS = [
       {id:"ven_lob",type:"textarea",label:"Line of business software, who supplies and supports it?",hint:"The main industry-specific programs they run the business on. Note the vendor and the support contact."},
       {id:"ven_internet",type:"textarea",label:"Internet, who is the provider?",hint:"The company that supplies their internet connection at each site."},
       {id:"ven_phones",type:"textarea",label:"Phones, who supplies the phone system and mobiles?",hint:"The phone system or desk phone provider, and the mobile carrier."},
-      {id:"ven_printers",type:"textarea",label:"Printers, who supplies and services them?",hint:"The company that provides or maintains printers and copiers, e.g. a managed print provider."},
+      {id:"ven_printers",type:"radio",label:"Printers, are they on a managed print service?",note:true,noteLabel:"Who supplies and services them, and if not managed, where are toners purchased?",
+        options:["Yes, managed print","No"]},
       {id:"ven_other",type:"textarea",label:"Any other key suppliers we should know about?",hint:"e.g. website host, accounting software, security cameras, or door access."},
     ]
   },
