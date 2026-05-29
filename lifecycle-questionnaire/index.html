@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>People & Device Process Discovery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0e1512;
+    --ink-soft:#3a4742;
+    --muted:#6b7873;
+    --line:#e2e6e3;
+    --line-soft:#eef1ef;
+    --paper:#f6f7f5;
+    --card:#ffffff;
+    --accent:#04996b;
+    --accent-soft:#e4f5ee;
+    --accent-deep:#03704f;
+    --shadow:0 1px 2px rgba(14,21,18,.04), 0 8px 28px rgba(14,21,18,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Hanken Grotesk',system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{display:grid;grid-template-columns:268px 1fr;max-width:1240px;margin:0 auto;gap:0;}
+
+  /* ---- Side navigation ---- */
+  .nav{
+    position:sticky;top:0;align-self:start;height:100vh;
+    padding:30px 22px;border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-deep));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;
+    font-family:'Fraunces',serif;font-size:16px;box-shadow:var(--shadow);
+  }
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em;}
+  .brand-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .nav-list{margin-top:26px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;
+    color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;
+    border:none;background:none;text-align:left;width:100%;transition:background .15s,color .15s;
+  }
+  .nav-item:hover{background:var(--line-soft);}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-deep);font-weight:600;}
+  .nav-num{
+    width:22px;height:22px;border-radius:50%;flex:none;font-size:12px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--line);color:var(--muted);transition:.15s;
+  }
+  .nav-item.active .nav-num{border-color:var(--accent);background:var(--accent);color:#fff;}
+  .nav-item.done .nav-num{border-color:var(--accent);background:var(--accent);color:#fff;}
+  .nav-foot{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
+  .progress-wrap{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;}
+  .progress-bar{height:6px;border-radius:6px;background:var(--line-soft);overflow:hidden;}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-deep));transition:width .35s ease;}
+
+  /* ---- Main ---- */
+  .main{padding:46px 56px 120px;min-width:0;}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:8px;flex-wrap:wrap;}
+  .kicker{font-size:12.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-deep);}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:38px;line-height:1.08;letter-spacing:-.02em;margin:8px 0 0;max-width:14ch;}
+  .lede{color:var(--ink-soft);max-width:62ch;margin-top:16px;font-size:16.5px;}
+  .actions{display:flex;gap:9px;flex-wrap:wrap;}
+  .btn{
+    font-family:inherit;font-size:13.5px;font-weight:600;border-radius:10px;padding:10px 15px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent-deep);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff;}
+  .btn svg{width:15px;height:15px;}
+
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:34px 38px;margin-top:26px;box-shadow:var(--shadow);scroll-margin-top:24px;
+  }
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;}
+  .sec-index{font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--accent);flex:none;}
+  .sec-title{font-family:'Fraunces',serif;font-size:25px;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.15;}
+  .sec-guide{
+    color:var(--accent-deep);background:var(--accent-soft);border-radius:10px;
+    padding:11px 15px;font-size:14.5px;margin:14px 0 30px;display:flex;gap:9px;align-items:flex-start;
+  }
+  .sec-guide svg{width:17px;height:17px;flex:none;margin-top:2px;}
+
+  .talk{
+    border:1px solid var(--line);border-left:3px solid var(--accent);
+    background:#fbfdfb;border-radius:10px;padding:15px 17px;margin:0 0 26px;
+  }
+  .talk-tag{
+    display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--accent-deep);margin-bottom:7px;
+  }
+  .talk-tag svg{width:15px;height:15px;}
+  .talk-body{font-size:14.5px;color:var(--ink-soft);line-height:1.55;}
+
+  .q{margin-bottom:26px;}
+  .q:last-child{margin-bottom:4px;}
+  .q-label{font-weight:600;font-size:16px;display:block;margin-bottom:3px;}
+  .q-num{display:inline-block;color:var(--accent-deep);font-variant-numeric:tabular-nums;font-weight:700;margin-right:8px;font-size:14px;}
+  .q-hint{font-size:13.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;}
+  .sub-head{font-family:'Fraunces',serif;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:34px 0 18px;padding-bottom:8px;border-bottom:1px solid var(--line-soft);}
+
+  input[type=text],input[type=date],textarea{
+    width:100%;font-family:inherit;font-size:15px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fcfdfc;
+    transition:border .15s,box-shadow .15s;resize:vertical;
+  }
+  textarea{min-height:78px;line-height:1.5;}
+  input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt-wrap{display:flex;flex-direction:column;gap:6px;}
+  .opt-detail{
+    font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 11px;
+    background:#fff;margin-left:28px;width:calc(100% - 28px);font-family:inherit;color:var(--ink);
+  }
+  .opt-detail:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .opt-choices{display:flex;gap:8px;flex-wrap:wrap;margin-left:28px;}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;cursor:pointer;background:#fff;transition:.13s;}
+  .chip:hover{border-color:var(--accent);}
+  .chip input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;}
+  .opt{
+    display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid var(--line);
+    border-radius:10px;cursor:pointer;font-size:15px;background:#fcfdfc;transition:.13s;
+  }
+  .opt:hover{border-color:var(--accent);background:var(--card);}
+  .opt input{accent-color:var(--accent);width:17px;height:17px;flex:none;cursor:pointer;}
+  .opt.checked{border-color:var(--accent);background:var(--accent-soft);}
+  .note-inline{margin-top:9px;}
+  .note-inline input{font-size:14px;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;}
+  .grid2 .q{margin-bottom:6px;}
+
+  /* ---- Modal ---- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(14,21,18,.45);display:none;align-items:center;
+    justify-content:center;padding:24px;z-index:50;backdrop-filter:blur(2px);
+  }
+  .overlay.open{display:flex;}
+  .modal{background:var(--card);border-radius:16px;max-width:720px;width:100%;max-height:84vh;
+    display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(14,21,18,.3);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line);}
+  .modal-head h3{font-family:'Fraunces',serif;font-size:19px;margin:0;}
+  .modal-body{padding:20px 24px;overflow:auto;}
+  .modal-body textarea{min-height:420px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.5;white-space:pre;}
+  .modal-foot{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;}
+  .icon-btn{border:none;background:none;cursor:pointer;color:var(--muted);padding:4px;border-radius:6px;}
+  .icon-btn:hover{color:var(--ink);background:var(--line-soft);}
+
+  .footnote{margin-top:34px;font-size:13px;color:var(--muted);text-align:center;}
+
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr;}
+    .nav{display:none;}
+    .main{padding:30px 20px 90px;}
+    h1{font-size:30px;}
+    .grid2{grid-template-columns:1fr;}
+    section.card{padding:26px 20px;}
+  }
+
+  /* ---- Print ---- */
+  @media print{
+    body{background:#fff;font-size:12px;}
+    .shell{display:block;max-width:none;}
+    .nav,.actions,.overlay{display:none !important;}
+    .main{padding:0;}
+    section.card{box-shadow:none;border:1px solid #ccc;page-break-inside:avoid;margin-top:14px;padding:18px 20px;}
+    .sec-guide{background:#f0f0f0;color:#000;}
+    .opt{background:#fff;}
+    h1{font-size:24px;}
+    input,textarea{background:#fff !important;}
+    .topbar{margin-bottom:0;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- NAV -->
+  <aside class="nav">
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <div class="brand-name">Think Technology</div>
+        <div class="brand-sub">Process discovery</div>
+      </div>
+    </div>
+    <nav class="nav-list" id="navList"></nav>
+    <div class="nav-foot">
+      <div class="progress-wrap"><span>Progress</span><span id="progPct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="kicker">Account management workshop</div>
+        <h1>People &amp; device process discovery</h1>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="clearAll()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0v14a1 1 0 001 1h8a1 1 0 001-1V6"/></svg>Clear
+        </button>
+        <button class="btn" onclick="exportSummary()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>Export notes
+        </button>
+        <button class="btn primary" onclick="window.print()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>Save as PDF
+        </button>
+      </div>
+    </div>
+    <p class="lede">A guided conversation for the account manager to run with the client. It captures how the business handles people joining and leaving, and how devices are set up, reused and retired. Plain language throughout, no technical knowledge needed. Work through each section, then save a copy as PDF for the file.</p>
+
+    <div id="form"></div>
+
+    <p class="footnote">Think Technology Australia &middot; Internal discovery tool. Answers are not saved automatically. Use <strong>Save as PDF</strong> or <strong>Export notes</strong> before closing.</p>
+  </main>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Captured notes</h3>
+      <button class="icon-btn" onclick="closeModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body"><textarea id="exportText" readonly></textarea></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Close</button>
+      <button class="btn primary" onclick="copyExport(this)">Copy to clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Form definition ---------------- */
+const SECTIONS = [
+  {
+    title:"Session details", nav:"Session details",
+    guide:"Fill this in first so the record is easy to file and follow up.",
+    questions:[
+      {type:"grid",items:[
+        {id:"s_client",type:"text",label:"Client / business name"},
+        {id:"s_date",type:"date",label:"Date of session"},
+        {id:"s_am",type:"text",label:"Account manager"},
+        {id:"s_contact",type:"text",label:"Who we spoke with (name & role)"},
+        {id:"s_sites",type:"text",label:"Sites / locations"},
+        {id:"s_staff",type:"text",label:"Approx. number of staff"},
+      ]},
+      {id:"s_about",type:"textarea",label:"In a sentence or two, what does the business do and who does what?"},
+    ]
+  },
+  {
+    title:"Devices & applications", nav:"Devices & apps",
+    guide:"The standard kit and software your people use. This is the 'what they get' picture, agreed once and applied to everyone.",
+    questions:[
+      {id:"dev_types",type:"checkbox",label:"What kinds of devices do people use?",note:true,
+        options:["Laptops","Desktops","Tablets","Mobile phones"]},
+      {type:"talk",text:"A Standard Operating Environment (SOE) is an agreed, consistent device build that everyone gets unless there's a reason not to. It keeps support simple, costs predictable, and security stronger. We typically supply Lenovo business-grade devices. Use the questions below to agree a basic hardware standard with the client."},
+      {id:"soe_os",type:"radio",label:"What operating system should the standard be?",note:true,noteLabel:"If a mix, which roles use Mac?",
+        options:["Windows","Mac","A mix"]},
+      {id:"soe_form",type:"radio",label:"Laptops or desktops as the standard?",note:true,
+        options:["Mostly laptops","Mostly desktops","A mix depending on role"]},
+      {id:"soe_brand",type:"radio",label:"What device brand should the standard be?",note:true,noteLabel:"If another brand, what and why?",
+        options:["Lenovo business (our standard)","Another brand"]},
+      {id:"soe_spec",type:"textarea",label:"What specification or tiers should the standard be?",hint:"e.g. a standard spec for most staff and a higher spec for power users such as designers or developers. Note RAM and storage if the client has a view, otherwise we will recommend."},
+      {id:"dev_equip",type:"checkbox",label:"What standard equipment and accessories does a person get?",note:true,
+        options:[{label:"Monitors",detail:true,ph:"how many, brand, size"},{label:"Docking station",choices:["Part of a screen","Standalone"]},{label:"Headset",detail:true,ph:"brand, model"},{label:"Keyboard & mouse",detail:true,ph:"brand, wireless?"},{label:"Desk phone",detail:true,ph:"brand, model"},{label:"Bag or case",detail:true,ph:"type"}]},
+      {id:"on_apps",type:"textarea",label:"What standard applications does a typical person need?",hint:"The programs most people use, plus any that depend on the role."},
+      {id:"on_sig",type:"radio",label:"Should people have an email signature?",note:true,
+        options:["Yes, we have a set format","Yes, but it varies","Managed by signature automation (e.g. CodeTwo)","No"]},
+      {id:"dev_register",type:"radio",label:"Do you keep a list of all devices and who has them?",note:true,noteLabel:"Who maintains it?",
+        options:["Yes, we keep one","No","Not sure","We'd like help with this"]},
+      {id:"dev_tag",type:"textarea",label:"Are devices labelled or tagged in any way?",hint:"e.g. asset tags, naming stickers."},
+      {type:"talk",text:"We recommend devices are replaced before they reach three years old. Older devices tend to slow down, cost more to support, and are more likely to fail. Use this to talk through what should trigger a replacement, and agree on a standard with the client."},
+      {id:"dev_replace",type:"checkbox",label:"What standards should trigger a device replacement?",note:true,noteLabel:"Anything else, or general notes",
+        options:[{label:"Age",detail:true,ph:"maximum age (we suggest 3 years)"},{label:"Performance",detail:true,ph:"e.g. too slow for daily work"},{label:"Repeat issues",detail:true,ph:"e.g. recurring faults or repairs"},{label:"Physical damage",detail:true,ph:"e.g. cracked screen, failing battery"}]},
+      {id:"dev_other",type:"textarea",label:"Anything else about devices or applications we should know?"},
+    ]
+  },
+  {
+    title:"Access", nav:"Access",
+    guide:"What people can reach and how that is decided. Getting this clear keeps access consistent and easy to grant or remove.",
+    questions:[
+      {id:"on_groups",type:"textarea",label:"Do your people fall into different groups that get set up differently?",hint:"e.g. office vs field staff, managers vs general staff, permanent vs contractors. Ask them to describe each type."},
+      {id:"on_access",type:"radio",label:"How do you decide what a person should have access to?",note:true,
+        options:["Based on their role","Their manager decides","Decided case by case"]},
+      {id:"on_files",type:"textarea",label:"What data does a typical person need access to?",hint:"e.g. shared drives, SharePoint sites and libraries, folders, or systems. Note which ones depend on the role."},
+      {id:"on_printers",type:"textarea",label:"What shared equipment do people need access to?",hint:"e.g. printers, scanners, or multifunction devices."},
+      {type:"subhead",text:"Microsoft 365 sharing"},
+      {id:"acc_mailboxes",type:"textarea",label:"What shared mailboxes are there, and who should have access?",hint:"e.g. info@, accounts@, sales@. Note who gets access by default."},
+      {id:"acc_lists",type:"textarea",label:"What distribution lists are there, and how is membership decided?",hint:"e.g. all-staff, by team or site. Note who manages the membership."},
+      {id:"acc_teams",type:"textarea",label:"What Microsoft Teams or channels are there, and who should be in them?",hint:"The main Teams people work in, and how membership is decided."},
+      {type:"subhead",text:"Security standards"},
+      {type:"talk",text:"We set multi-factor authentication (MFA) to phishing-resistant methods. We recommend the Microsoft Authenticator app or YubiKeys. We do not offer SMS text-message codes, as they can be intercepted. Use this to agree the standard for the client."},
+      {id:"sec_mfa",type:"radio",label:"What MFA standard should be set for Microsoft accounts?",note:true,
+        options:["Microsoft Authenticator app (our recommendation)","YubiKeys","Both, depending on role"]},
+      {type:"talk",text:"Regular security awareness training helps people spot phishing and scams before they cause harm. We recommend a monthly phishing simulation paired with short training. Find out what they do today, then agree a plan."},
+      {id:"sec_training",type:"textarea",label:"What security awareness training is in place, and what should it be?",hint:"Capture the current approach and the agreed plan. We recommend monthly phishing simulations and training."},
+      {type:"talk",text:"We set the standard for password storage as Keeper, a dedicated and encrypted password manager. Storing passwords in spreadsheets, documents, browsers, or on paper is a serious risk."},
+      {id:"sec_pwstore",type:"radio",label:"What is the standard for password storage?",note:true,
+        options:["Keeper (our standard)","Another password manager","No tool in place yet"]},
+      {id:"sec_pwclear",type:"textarea",label:"What should happen if we detect passwords stored in clear text?",hint:"e.g. move them into Keeper, remove the clear-text copy, and let the client know. Agree the action."},
+      {id:"on_policy",type:"textarea",label:"Are there any forms or policies a person must sign before getting access?",hint:"e.g. acceptable use policy, confidentiality agreement."},
+      {id:"acc_other",type:"textarea",label:"Anything else about access we should know?"},
+    ]
+  },
+  {
+    title:"When someone joins", nav:"People joining",
+    guide:"Now walk through what actually happens when a new person starts.",
+    questions:[
+      {id:"on_notify",type:"text",label:"Who lets us know a new person is starting?",hint:"e.g. the office manager, HR, or the new person's manager"},
+      {id:"on_notice",type:"radio",label:"How much notice do you usually give before someone's first day?",
+        options:["A week or more","A few days","The day before or same day","It varies"]},
+      {id:"on_setup",type:"text",label:"Who sets up their desk and hands them their gear on day one?"},
+      {id:"on_test",type:"text",label:"Who tests the setup before the person starts?"},
+      {id:"on_login",type:"text",label:"How does the new person receive their login details?",hint:"Who gives them, and how (in person, printed, through their manager)"},
+      {id:"on_induct",type:"textarea",label:"Is there an induction or orientation? Should we be part of it?"},
+      {id:"on_other",type:"textarea",label:"Anything else about welcoming a new person we should know?"},
+    ]
+  },
+  {
+    title:"When someone leaves", nav:"People leaving",
+    guide:"Now walk through what happens when someone leaves the business.",
+    questions:[
+      {id:"off_notify",type:"text",label:"Who lets us know someone is leaving?"},
+      {id:"off_notice",type:"radio",label:"How much notice do you usually get?",
+        options:["A week or more","A few days","On the day","It varies, sometimes none"]},
+      {id:"off_diff",type:"textarea",label:"Is the process different for a planned departure versus someone leaving suddenly or being let go?",hint:"Ask them to describe both situations."},
+      {id:"off_equip",type:"text",label:"Who arranges the return of equipment?",hint:"e.g. laptop, phone, monitors, access cards, keys."},
+      {id:"off_other_acc",type:"textarea",label:"Are there any accounts or systems outside the usual ones that need attention?",hint:"e.g. social media logins, banking, supplier portals, special software."},
+      {id:"off_retain",type:"textarea",label:"Are there any rules about keeping a leaver's data for a certain time?",hint:"For HR, legal or compliance reasons."},
+      {id:"off_other",type:"textarea",label:"Anything else about people leaving we should know?"},
+    ]
+  },
+  {
+    title:"Reusing & retiring a device", nav:"Reuse & retire",
+    guide:"What happens to a device once its first user is finished with it.",
+    questions:[
+      {type:"subhead",text:"Reusing a device"},
+      {id:"re_do",type:"radio",label:"Do you reuse devices by passing them to a different person?",note:true,
+        options:["Yes, often","Sometimes","Rarely","Never"]},
+      {id:"re_who",type:"text",label:"Who decides whether a device is reused or replaced?"},
+      {id:"re_check",type:"checkbox",label:"Before reusing a device, is anything checked?",note:true,
+        options:["Age of the device","Condition and wear","Whether it's powerful enough for the next person","Nothing in particular"]},
+      {id:"re_other",type:"textarea",label:"Anything else about reusing devices we should know?"},
+      {type:"subhead",text:"Retiring a device for good"},
+      {id:"de_fate",type:"checkbox",label:"What happens to retired devices?",note:true,noteLabel:"Is a certificate or proof of secure wiping required?",
+        options:["Secure disposal","Wiped by TTA and physically disposed by client","Physically destroyed by client","Wiped and provided to staff","Donated"]},
+      {id:"de_sensitive",type:"textarea",label:"Are there particular devices that need extra care because of the information on them?",hint:"e.g. finance, client records, or other sensitive data."},
+      {id:"de_env",type:"textarea",label:"Are there any environmental or e-waste rules you need to follow?"},
+      {id:"de_record",type:"text",label:"Who updates the device list when a device is retired?"},
+      {id:"de_other",type:"textarea",label:"Anything else about retiring devices we should know?"},
+    ]
+  },
+  {
+    title:"Other suppliers and vendors", nav:"Suppliers & vendors",
+    guide:"Find out who else the client relies on, so we can support, coordinate with, or take over these where it helps.",
+    questions:[
+      {type:"talk",text:"Most businesses work with a handful of other providers behind the scenes. Knowing who they are means we can help when something breaks, avoid finger-pointing between suppliers, and spot anything we could do better or more cheaply. For each one, note the company name and who to contact for support."},
+      {id:"ven_lob",type:"textarea",label:"Line of business software, who supplies and supports it?",hint:"The main industry-specific programs they run the business on. Note the vendor and the support contact."},
+      {id:"ven_internet",type:"textarea",label:"Internet, who is the provider?",hint:"The company that supplies their internet connection at each site."},
+      {id:"ven_phones",type:"textarea",label:"Phones, who supplies the phone system and mobiles?",hint:"The phone system or desk phone provider, and the mobile carrier."},
+      {id:"ven_printers",type:"textarea",label:"Printers, who supplies and services them?",hint:"The company that provides or maintains printers and copiers, e.g. a managed print provider."},
+      {id:"ven_other",type:"textarea",label:"Any other key suppliers we should know about?",hint:"e.g. website host, accounting software, security cameras, or door access."},
+    ]
+  },
+  {
+    title:"Wrap up", nav:"Wrap up",
+    guide:"Account manager's own notes once the conversation is done.",
+    questions:[
+      {id:"wrap_obs",type:"textarea",label:"Observations and opportunities spotted during the session"},
+      {id:"wrap_next",type:"textarea",label:"Agreed next steps"},
+    ]
+  },
+];
+
+/* ---------------- Render ---------------- */
+const form = document.getElementById('form');
+const navList = document.getElementById('navList');
+
+function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild;}
+
+SECTIONS.forEach((sec,si)=>{
+  const secId = 'sec'+si;
+  // nav
+  const navBtn = el(`<button class="nav-item" data-target="${secId}">
+      <span class="nav-num">${si===0?'•':si}</span><span>${sec.nav}</span></button>`);
+  navBtn.onclick=()=>document.getElementById(secId).scrollIntoView({behavior:'smooth',block:'start'});
+  navList.appendChild(navBtn);
+
+  // section
+  const card = el(`<section class="card" id="${secId}"></section>`);
+  card.appendChild(el(`<div class="sec-head">
+      <span class="sec-index">${si===0?'00':String(si).padStart(2,'0')}</span>
+      <h2 class="sec-title">${sec.title}</h2></div>`));
+  card.appendChild(el(`<div class="sec-guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>${sec.guide}</span></div>`));
+
+  // assign reference numbers (section.question) to every leaf question
+  let qn=0;
+  flatQ(sec.questions).forEach(q=>{q._num=si+'.'+(++qn);});
+
+  sec.questions.forEach(q=>card.appendChild(renderQ(q)));
+  form.appendChild(card);
+});
+
+function renderQ(q){
+  if(q.type==='grid'){
+    const wrap=el(`<div class="grid2"></div>`);
+    q.items.forEach(it=>wrap.appendChild(renderQ(it)));
+    return wrap;
+  }
+  if(q.type==='subhead'){
+    return el(`<div class="sub-head">${q.text}</div>`);
+  }
+  if(q.type==='talk'){
+    return el(`<div class="talk">
+      <div class="talk-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0012 2z"/></svg>Talking point</div>
+      <div class="talk-body">${q.text}</div></div>`);
+  }
+  const box=el(`<div class="q"></div>`);
+  const num=q._num?`<span class="q-num">${q._num}</span>`:'';
+  box.appendChild(el(`<label class="q-label">${num}${q.label}</label>`));
+  if(q.hint) box.appendChild(el(`<div class="q-hint">${q.hint}</div>`));
+
+  if(q.type==='text'||q.type==='date'){
+    const i=el(`<input type="${q.type==='date'?'date':'text'}" id="${q.id}">`);
+    i.addEventListener('input',updateProgress);
+    box.appendChild(i);
+  }
+  else if(q.type==='textarea'){
+    const t=el(`<textarea id="${q.id}"></textarea>`);
+    t.addEventListener('input',updateProgress);
+    box.appendChild(t);
+  }
+  else if(q.type==='radio'||q.type==='checkbox'){
+    const opts=el(`<div class="opts"></div>`);
+    const items=normOpts(q.options).map((o,oi)=>{
+      const wrap=el(`<div class="opt-wrap"></div>`);
+      const lab=el(`<label class="opt"><input type="${q.type}" name="${q.id}" value="${o.label}"><span>${o.label}</span></label>`);
+      wrap.appendChild(lab);
+      let extra=null, show='block';
+      if(o.choices){
+        extra=el(`<div class="opt-choices" id="${q.id}_c${oi}"></div>`); show='flex';
+        o.choices.forEach(ch=>{
+          const cl=el(`<label class="chip"><input type="radio" name="${q.id}_c${oi}" value="${ch}"><span>${ch}</span></label>`);
+          cl.querySelector('input').addEventListener('change',updateProgress);
+          extra.appendChild(cl);
+        });
+        wrap.appendChild(extra);
+      } else if(o.detail){
+        extra=el(`<input type="text" class="opt-detail" id="${q.id}_d${oi}" placeholder="${o.ph||'details'}">`);
+        extra.addEventListener('input',updateProgress);
+        wrap.appendChild(extra);
+      }
+      return {wrap,lab,input:lab.querySelector('input'),extra,show};
+    });
+    function refresh(){
+      items.forEach(it=>{
+        const on=it.input.checked;
+        it.lab.classList.toggle('checked',on);
+        if(it.extra) it.extra.style.display = on?it.show:'none';
+      });
+    }
+    items.forEach(it=>{
+      it.input.addEventListener('change',()=>{refresh();updateProgress();});
+      opts.appendChild(it.wrap);
+    });
+    refresh();
+    box.appendChild(opts);
+    if(q.note){
+      const n=el(`<div class="note-inline"><input type="text" id="${q.id}_note" placeholder="${q.noteLabel||'Notes'}"></div>`);
+      n.querySelector('input').addEventListener('input',updateProgress);
+      box.appendChild(n);
+    }
+  }
+  return box;
+}
+function normOpts(opts){return opts.map(o=> typeof o==='string'?{label:o}:o);}
+
+/* ---------------- Progress + active nav ---------------- */
+function allInputs(){return form.querySelectorAll('input[type=text],input[type=date],textarea');}
+function updateProgress(){
+  const totalQ = SECTIONS.reduce((a,s)=>a+countQ(s.questions),0);
+  let done=0;
+  SECTIONS.forEach((sec,si)=>{
+    let secDone=true, secAny=false;
+    flatQ(sec.questions).forEach(q=>{
+      const filled=isFilled(q);
+      if(filled){done++;secAny=true;} else secDone=false;
+    });
+    const navItem=navList.children[si];
+    navItem.classList.toggle('done', secDone && countQ([{questions:sec.questions}]) && secAny && allFilled(sec.questions));
+  });
+  const pct=Math.round((done/totalQ)*100);
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progPct').textContent=pct+'%';
+}
+function flatQ(qs){const out=[];qs.forEach(q=>{if(q.type==='talk'||q.type==='subhead')return;if(q.type==='grid')out.push(...q.items);else out.push(q);});return out;}
+function countQ(qs){return flatQ(qs).length;}
+function allFilled(qs){return flatQ(qs).every(isFilled);}
+function isFilled(q){
+  if(q.type==='radio'||q.type==='checkbox'){
+    return form.querySelector(`input[name="${q.id}"]:checked`)!=null;
+  }
+  const node=document.getElementById(q.id);
+  return node && node.value.trim()!=='';
+}
+
+// active section highlight on scroll
+const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const idx=[...form.children].indexOf(e.target);
+      [...navList.children].forEach((n,i)=>n.classList.toggle('active',i===idx));
+    }
+  });
+},{rootMargin:'-45% 0px -50% 0px'});
+[...form.children].forEach(c=>observer.observe(c));
+
+/* ---------------- Export ---------------- */
+function valueOf(q){
+  if(q.type==='radio'){
+    const inputs=[...form.querySelectorAll(`input[name="${q.id}"]`)];
+    let v='—';
+    inputs.forEach((inp,oi)=>{
+      if(inp.checked){
+        v=inp.value;
+        const d=document.getElementById(q.id+'_d'+oi);
+        if(d&&d.value.trim()) v+=' ['+d.value.trim()+']';
+        const c=form.querySelector(`input[name="${q.id}_c${oi}"]:checked`);
+        if(c) v+=' ['+c.value+']';
+      }
+    });
+    const note=document.getElementById(q.id+'_note');
+    if(note&&note.value.trim()) v+= ' ('+note.value.trim()+')';
+    return v;
+  }
+  if(q.type==='checkbox'){
+    const inputs=[...form.querySelectorAll(`input[name="${q.id}"]`)];
+    const parts=[];
+    inputs.forEach((inp,oi)=>{
+      if(inp.checked){
+        let s=inp.value;
+        const d=document.getElementById(q.id+'_d'+oi);
+        if(d&&d.value.trim()) s+=' ['+d.value.trim()+']';
+        const c=form.querySelector(`input[name="${q.id}_c${oi}"]:checked`);
+        if(c) s+=' ['+c.value+']';
+        parts.push(s);
+      }
+    });
+    let v=parts.length?parts.join(', '):'—';
+    const note=document.getElementById(q.id+'_note');
+    if(note&&note.value.trim()) v+= ' | '+note.value.trim();
+    return v;
+  }
+  const node=document.getElementById(q.id);
+  return node&&node.value.trim()?node.value.trim():'—';
+}
+function exportSummary(){
+  let out='PEOPLE & DEVICE PROCESS DISCOVERY\n';
+  out+='Think Technology Australia\n';
+  out+='='.repeat(54)+'\n\n';
+  SECTIONS.forEach((sec,si)=>{
+    out+=(si===0?'':String(si).padStart(2,'0')+'.  ')+sec.title.toUpperCase()+'\n';
+    out+='-'.repeat(54)+'\n';
+    flatQ(sec.questions).forEach(q=>{
+      out+= (q._num?q._num+'  ':'')+q.label+'\n   '+valueOf(q).replace(/\n/g,'\n   ')+'\n\n';
+    });
+    out+='\n';
+  });
+  document.getElementById('exportText').value=out;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){document.getElementById('overlay').classList.remove('open');}
+function copyExport(btn){
+  const ta=document.getElementById('exportText');
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(()=>{
+    const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400);
+  }).catch(()=>{document.execCommand('copy');});
+}
+function clearAll(){
+  if(!confirm('Clear all answers on this form?'))return;
+  allInputs().forEach(i=>i.value='');
+  form.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(i=>{i.checked=false;});
+  form.querySelectorAll('.opt').forEach(o=>o.classList.remove('checked'));
+  form.querySelectorAll('.opt-detail,.opt-choices').forEach(d=>{d.style.display='none';});
+  updateProgress();
+}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+
+updateProgress();
+</script>
+</body>
+</html>
